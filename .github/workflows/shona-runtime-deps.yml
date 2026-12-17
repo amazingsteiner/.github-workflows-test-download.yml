@@ -1,0 +1,27 @@
+name: Shona offline inference dependencies
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/shona-runtime-deps.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch-wheels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Download compatible wheels
+        run: |
+          python -m pip download --only-binary=:all: --no-deps --dest wheels transformers==4.57.3 huggingface-hub==0.36.0 tokenizers==0.22.1
+          (cd wheels && sha256sum * > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shona-runtime-wheels
+          path: wheels/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
