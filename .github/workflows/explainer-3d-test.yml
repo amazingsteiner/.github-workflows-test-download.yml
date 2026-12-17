@@ -1,0 +1,40 @@
+name: Explainer native 3D rendering test
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/explainer-3d-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Retrieve pinned original engine
+        run: |
+          git init upstream
+          git -C upstream remote add origin https://github.com/doorlessai/explainer-video.git
+          git -C upstream fetch --depth=1 origin 4dee0ad318655edbba6fc723244a79d516b68cb0
+          git -C upstream checkout --detach FETCH_HEAD
+          git -C upstream rev-parse HEAD
+      - name: Install declared dependencies
+        working-directory: upstream
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          google-chrome --version
+          ffmpeg -version | head -1
+      - name: Render original Three.js template
+        working-directory: upstream
+        run: |
+          mkdir -p ../output
+          node core/render/render-video.mjs 'llm-transformer-3d' --aspect 16:9 --fps 30 --duration 3 --out ../output/threejs-test.mp4
+          ffprobe -v error -show_streams -show_format -of json ../output/threejs-test.mp4 > ../output/probe.json
+          ffmpeg -v error -i ../output/threejs-test.mp4 -f null -
+          git diff --exit-code -- core/runtime core/render styles/llm-transformer-3d
+      - uses: actions/upload-artifact@v4
+        with:
+          name: explainer-fresh-3d
+          path: output/
+          retention-days: 1
+          if-no-files-found: error
