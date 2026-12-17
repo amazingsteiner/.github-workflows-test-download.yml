@@ -1,0 +1,22 @@
+name: Native CPU voice transfer
+on:
+  push:
+    paths:
+      - ".github/workflows/native-voice-transfer.yml"
+  workflow_dispatch:
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Sherpa-ready Kitten weights
+        run: |
+          curl --fail --location --retry 2 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kitten-nano-en-v0_8-int8.tar.bz2' -o "$RUNNER_TEMP/kitten-nano-en-v0_8-int8.tar.bz2"
+          tar -tjf "$RUNNER_TEMP/kitten-nano-en-v0_8-int8.tar.bz2" | head -30 || true
+          sha256sum "$RUNNER_TEMP/kitten-nano-en-v0_8-int8.tar.bz2"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-kitten-tts-08
+          path: ${{ runner.temp }}/kitten-nano-en-v0_8-int8.tar.bz2
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
