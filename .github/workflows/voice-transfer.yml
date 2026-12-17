@@ -1,0 +1,54 @@
+name: Transfer offline voice models to ChatGPT
+on:
+  push:
+    paths:
+      - ".github/workflows/voice-transfer.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Download exact model files
+        run: |
+          python -m pip install huggingface_hub
+          mkdir -p "$RUNNER_TEMP/voice-transfer/models"
+          python - <<'PY'
+          import os, pathlib, json
+          from huggingface_hub import snapshot_download
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"voice-transfer"/"models"
+          repos={"pico":"KittenML/kitten-tts-2-pico","nano":"KittenML/kitten-tts-2-nano","mini":"KittenML/kitten-tts-2-mini","nano-08":"KittenML/kitten-tts-nano-0.8-int8"}
+          for name, repo in repos.items():
+              path=root/name
+              snapshot_download(repo,local_dir=path,allow_patterns=["*int4*.onnx","*v0_8.onnx","*.npz","*.json","*.txt","*.md","LICENSE*","g2p/**"])
+              assert list(path.glob("*.onnx")), f"Missing weights for {name}"
+              (path/"SOURCE.txt").write_text(repo+"\n")
+          snapshot_download("hexgrad/Kokoro-82M",local_dir=root/"kokoro-voices",allow_patterns=["voices/af_*.pt","voices/am_*.pt","voices/bf_*.pt","voices/bm_*.pt","README.md","VOICES.md","LICENSE*"])
+          PY
+          find "$RUNNER_TEMP/voice-transfer" -type d -name .cache -prune -exec rm -rf {} +
+      - name: Download offline Python runtime wheels
+        run: |
+          mkdir -p "$RUNNER_TEMP/voice-transfer/wheels"
+          python -m pip download --dest "$RUNNER_TEMP/voice-transfer/wheels" --only-binary=:all: kittenml onnxruntime phonemizer --extra-index-url https://download.pytorch.org/whl/cpu || true
+          ls -lh "$RUNNER_TEMP/voice-transfer/wheels"
+      - name: Check payload
+        run: |
+          du -sh "$RUNNER_TEMP/voice-transfer"/*
+          test -n "$(find "$RUNNER_TEMP/voice-transfer/models" -name '*.onnx' -print -quit)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-model-weights
+          path: ${{ runner.temp }}/voice-transfer/models/
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-runtime-wheels
+          path: ${{ runner.temp }}/voice-transfer/wheels/
+          if-no-files-found: warn
+          compression-level: 0
