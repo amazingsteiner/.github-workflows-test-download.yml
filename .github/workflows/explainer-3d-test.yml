@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   render:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 7
     steps:
       - name: Retrieve pinned original engine
@@ -23,6 +23,7 @@ jobs:
         run: |
           npm install --ignore-scripts --no-audit --no-fund
           google-chrome --version
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y ffmpeg; fi
           ffmpeg -version | head -1
       - name: Render original Three.js template
         working-directory: upstream
