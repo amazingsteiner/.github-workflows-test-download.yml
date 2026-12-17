@@ -1,0 +1,102 @@
+name: Lightweight voice model audition
+on:
+  push:
+    paths:
+      - ".github/workflows/voice-audition.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  audition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install CPU inference
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install kittenml soundfile huggingface_hub
+      - name: Acquire and audition English voices
+        env:
+          HF_HOME: ${{ runner.temp }}/hf
+          OMP_NUM_THREADS: "2"
+        run: |
+          mkdir -p models samples
+          python - <<'PY'
+          import json, pathlib, re, time, traceback, hashlib
+          from huggingface_hub import snapshot_download
+          from kittenml import KittenTTS
+          import soundfile as sf
+          models={
+              "pico": ("KittenML/kitten-tts-2-pico", "kitten_tts_2_pico_en_int4.onnx"),
+              "nano": ("KittenML/kitten-tts-2-nano", "kitten_tts_2_nano_en_int4.onnx"),
+              "mini": ("KittenML/kitten-tts-2-mini", "kitten_tts_2_mini_int4.onnx"),
+              "nano-08": ("KittenML/kitten-tts-nano-0.8-int8", "kitten_tts_nano_v0_8.onnx")
+          }
+          text="Your flight is only the beginning. Meet MyWay. Plan your airport ride, before you land. MyWay. Beyond the runway."
+          report=[]
+          for name, (source, weight) in models.items():
+              path=pathlib.Path("models")/name
+              path.mkdir(exist_ok=True)
+              try:
+                  snapshot_download(source, local_dir=path, allow_patterns=[weight,"config.json","vocab.json","voices_en.npz","voices.npz","README.md","LICENSE*","g2p/**"])
+                  assert (path/weight).is_file()
+                  (path/"SOURCE.txt").write_text(source+"\nApache-2.0; original model and voice assets, unchanged.\n")
+                  model=KittenTTS(str(path.resolve()), **({} if name=="nano-08" else {"weights":"int4"}))
+                  voices=model.available_voices
+                  if callable(voices): voices=voices()
+                  if isinstance(voices,dict): voices=voices.get("en",[])
+                  voices=[v["name"] if isinstance(v,dict) else str(v) for v in voices]
+                  if not voices: raise RuntimeError("No English voices discovered")
+                  for voice in voices:
+                      try:
+                          start=time.monotonic()
+                          audio=model.generate(text,voice=voice)
+                          filename=f"{name}-{re.sub(r'[^a-zA-Z0-9_-]','_',voice)}.wav"
+                          rate=getattr(model,"sample_rate",24000)
+                          sf.write("samples/"+filename,audio,rate)
+                          report.append({"model":name,"voice":voice,"file":filename,"seconds":len(audio)/rate,"inference_seconds":time.monotonic()-start,"ok":True})
+                      except Exception as e:
+                          report.append({"model":name,"voice":voice,"ok":False,"error":str(e)})
+                  del model
+              except Exception as e:
+                  report.append({"model":name,"ok":False,"error":str(e)})
+                  traceback.print_exc()
+          pathlib.Path("samples/manifest.json").write_text(json.dumps({"script":text,"results":report},indent=2))
+          print(json.dumps(report,indent=2))
+          PY
+      - name: Include individual English Kokoro embeddings
+        run: |
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          import pathlib
+          p=pathlib.Path("models/kokoro-voices")
+          snapshot_download("hexgrad/Kokoro-82M",local_dir=p,allow_patterns=["voices/af_*.pt","voices/am_*.pt","voices/bf_*.pt","voices/bm_*.pt","README.md","VOICES.md","LICENSE*"])
+          (p/"SOURCE.txt").write_text("hexgrad/Kokoro-82M; Apache-2.0. Original embeddings, unchanged.\n")
+          PY
+      - name: Package model files
+        if: always()
+        run: |
+          find models -type d -name .cache -prune -exec rm -rf {} + || true
+          for model in models/*; do
+            if [ -d "$model" ]; then
+              cp /usr/share/common-licenses/Apache-2.0 "$model/LICENSE-APACHE-2.0" || true
+              (cd models && zip -qr "../$(basename "$model")-voice-pack.zip" "$(basename "$model")")
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voice-audition-results
+          path: |
+            samples/
+            *-voice-pack.zip
+      - name: Publish reusable model packs
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "voice-packs-${{ github.run_id }}" --repo "${{ github.repository }}" --title "Lightweight English voice packs" --notes "Original Apache-2.0 model assets from KittenML and hexgrad; refer to the included source and license files." *-voice-pack.zip
