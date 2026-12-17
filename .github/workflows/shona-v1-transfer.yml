@@ -1,0 +1,31 @@
+name: Fine-tuned Shona TTS transfer
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/shona-v1-transfer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download model and metadata
+        run: |
+          set -euo pipefail
+          mkdir -p model
+          base=https://huggingface.co/manassehzw/sna-tts-v1/resolve/main
+          for file in README.md config.json vocab.json tokenizer_config.json model.safetensors; do
+            curl -fL --retry 2 --max-time 90 --max-filesize 200000000 "$base/$file" -o "model/$file"
+          done
+          curl -fL --max-time 30 "$base/special_tokens_map.json" -o model/special_tokens_map.json || rm -f model/special_tokens_map.json
+          (cd model && sha256sum * > SHA256SUMS)
+          du -sh model
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shona-v1-model
+          path: model/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
