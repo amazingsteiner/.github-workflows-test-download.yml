@@ -1,0 +1,32 @@
+name: Shona model transfer test
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/shona-model-transfer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download public model files
+        run: |
+          set -euo pipefail
+          mkdir -p shona-model
+          base=https://huggingface.co/facebook/mms-tts-sna/resolve/main
+          for file in README.md config.json tokenizer_config.json vocab.json special_tokens_map.json model.safetensors; do
+            curl --fail --location --retry 2 --max-time 90 --max-filesize 250000000 "$base/$file" -o "shona-model/$file"
+          done
+          printf '%s\n' 'Source: https://huggingface.co/facebook/mms-tts-sna' 'License: CC BY-NC 4.0' > shona-model/SOURCE.txt
+          (cd shona-model && sha256sum * > SHA256SUMS)
+          du -sh shona-model
+      - name: Package model for integration test
+        uses: actions/upload-artifact@v4
+        with:
+          name: shona-mms-tts
+          path: shona-model/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
