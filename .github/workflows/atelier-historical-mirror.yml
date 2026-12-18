@@ -1,0 +1,28 @@
+name: Atelier Historical Mirror
+on:
+  push:
+    branches: [za-domain-hunter-test]
+    paths:
+      - 'za-domain-hunter/historical_mirror.py'
+      - '.github/workflows/atelier-historical-mirror.yml'
+permissions:
+  contents: read
+jobs:
+  historical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: za-domain-hunter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest test_historical -v
+      - run: python historical_mirror.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atelier-historical-mirror-report
+          path: za-domain-hunter/historical-mirror-output/
