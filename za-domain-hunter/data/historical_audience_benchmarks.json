@@ -1,0 +1,23 @@
+{
+  "source": "Effective Measure / IAB South Africa, reported by MyBroadband",
+  "scope": "Aggregate audience of measured websites; not unique people or domain-level traffic",
+  "rows": [
+    {
+      "month": "2015-03",
+      "unique_browsers": 37000000,
+      "page_views": 1076000000,
+      "source_url": "https://mybroadband.co.za/news/internet/124474-south-africa-cracks-1-billion-page-views.html"
+    },
+    {
+      "month": "2015-04",
+      "unique_browsers": 36000000,
+      "page_views": 929000000,
+      "source_url": "https://mybroadband.co.za/news/internet/127368-south-africa-online-salary-gender-and-age.html"
+    }
+  ],
+  "limitations": [
+    "Rounded published aggregates",
+    "Not a dataset of expired domains",
+    "Cannot calibrate domain-level traffic against ranking from these aggregates"
+  ]
+}
