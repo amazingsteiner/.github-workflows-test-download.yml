@@ -1,0 +1,29 @@
+name: Transfer airport stock media
+on:
+  push:
+    paths:
+      - '.github/workflows/transfer-airport-stock.yml'
+permissions:
+  contents: read
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Fetch public stock media
+        run: |
+          mkdir media
+          for pair in '38736708 delay' '3723452 terminal' '3723432 waiting' '4458815 traveler' '9520001 driver' '7820465 hotel'; do
+            read -r id label <<< "$pair"
+            curl -fL --max-time 35 "https://www.pexels.com/download/video/$id/" -o /tmp/$label.mp4 && ffmpeg -hide_banner -loglevel error -y -i /tmp/$label.mp4 -t 14 -an -vf "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2" -c:v libx264 -preset fast -crf 24 media/$label.mp4 || true
+          done
+          for pair in '8919589 airport' '16076187 luggage' '8425390 chauffeur' '7820376 reception' '9519973 driving' '7594130 car' '16562839 crowd'; do
+            read -r id label <<< "$pair"
+            curl -fL --max-time 20 "https://images.pexels.com/photos/$id/pexels-photo-$id.jpeg?auto=compress&cs=tinysrgb&w=1600" -o media/$label.jpg || true
+          done
+          ls -lh media
+      - uses: actions/upload-artifact@v4
+        with:
+          name: airport-stock-media
+          path: media/
+          retention-days: 1
