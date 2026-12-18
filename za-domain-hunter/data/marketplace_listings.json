@@ -1,0 +1,72 @@
+[
+  {
+    "domain": "fintech.co.za",
+    "listing_url": "https://bizbuy.co.za/listing/fintech-co-za",
+    "monthly_traffic": 1200,
+    "price_zar": 850000,
+    "age_years": 14,
+    "evidence_note": "Marketplace reports operator review; underlying analytics gated",
+    "observed_date": "2026-12-18",
+    "status": "listed for sale"
+  },
+  {
+    "domain": "miningmachinery.co.za",
+    "listing_url": "https://zaflip.co.za/Listings/Details/312/miningmachinery-co-za",
+    "monthly_traffic": 1000,
+    "price_zar": 21100,
+    "age_years": null,
+    "evidence_note": "Marketplace listing; traffic self-reported or verification unspecified",
+    "observed_date": "2026-12-18",
+    "status": "listed for sale"
+  },
+  {
+    "domain": "proscope.co.za",
+    "listing_url": "https://zaflip.co.za/Listings/Details/313/proscope-co-za",
+    "monthly_traffic": 0,
+    "price_zar": 9500,
+    "age_years": 0,
+    "evidence_note": "Marketplace listing; no traffic claims",
+    "observed_date": "2026-12-18",
+    "status": "listed for sale"
+  },
+  {
+    "domain": "runup.co.za",
+    "listing_url": "https://zaflip.co.za/Listings/Details/310/runup-co-za",
+    "monthly_traffic": null,
+    "price_zar": 2499,
+    "age_years": null,
+    "evidence_note": "Marketplace listing; traffic not disclosed",
+    "observed_date": "2026-12-18",
+    "status": "listed for sale"
+  },
+  {
+    "domain": "safetykid.co.za",
+    "listing_url": "https://zaflip.co.za/Listings/Details/309/safetykid-co-za",
+    "monthly_traffic": 100,
+    "price_zar": 550,
+    "age_years": null,
+    "evidence_note": "Marketplace listing; discontinued project; domain only",
+    "observed_date": "2026-12-18",
+    "status": "listed for sale"
+  },
+  {
+    "domain": "myweekend.co.za",
+    "listing_url": "https://zaflip.co.za/Listings/Details/308/www-myweekend-co-za",
+    "monthly_traffic": null,
+    "price_zar": 1750,
+    "age_years": null,
+    "evidence_note": "Marketplace listing; website excluded",
+    "observed_date": "2026-12-18",
+    "status": "listed for sale"
+  },
+  {
+    "domain": "investbox.co.za",
+    "listing_url": "https://zaflip.co.za/Listings/Details/306/investbox-co-za",
+    "monthly_traffic": null,
+    "price_zar": 10000,
+    "age_years": null,
+    "evidence_note": "Marketplace listing; traffic not disclosed",
+    "observed_date": "2026-12-18",
+    "status": "listed for sale"
+  }
+]
