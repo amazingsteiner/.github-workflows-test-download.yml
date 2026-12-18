@@ -1,0 +1,21 @@
+name: Transfer CC0 airport footage
+on:
+  push:
+    paths:
+      - '.github/workflows/transfer-commons-airport.yml'
+permissions:
+  contents: read
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - run: |
+          mkdir -p media
+          curl -fL --max-time 45 -A 'MyWay video asset retrieval (public CC0 stock)' 'https://upload.wikimedia.org/wikipedia/commons/6/60/Bangalore_Airport_Lounge.webm' -o /tmp/airport.webm
+          ffmpeg -hide_banner -loglevel error -y -ss 8 -i /tmp/airport.webm -t 14 -an -vf 'scale=720:-2' -c:v libx264 -preset fast -crf 23 media/waiting.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: commons-airport-video
+          path: media/
+          retention-days: 1
