@@ -1,0 +1,27 @@
+name: ZA Domain Evidence Test
+on:
+  push:
+    branches: [za-domain-hunter-test]
+    paths:
+      - 'za-domain-hunter/**'
+      - '.github/workflows/za-domain-evidence-test.yml'
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: za-domain-hunter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -v
+      - run: python hunter.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: za-domain-report
+          path: za-domain-hunter/output/
