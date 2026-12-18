@@ -1,0 +1,49 @@
+name: Transfer airport video
+on:
+  push:
+    paths:
+      - '.github/workflows/transfer-airport-video.yml'
+permissions:
+  contents: read
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download licensed clips from public stock pages
+        run: |
+          mkdir -p media
+          python - <<'PY'
+          import requests,re,html,concurrent.futures,subprocess,pathlib
+          pages={
+            'waiting':'https://pixabay.com/videos/airport-terminal-passenger-waiting-10874/',
+            'terminal':'https://pixabay.com/videos/airport-slide-slider-passengers-1383/',
+            'delay':'https://pixabay.com/videos/airport-people-crowd-busy-36510/',
+            'traveler':'https://pixabay.com/videos/airport-terminal-passenger-traveler-30870/'
+          }
+          def fetch(item):
+            label,url=item
+            try:
+              res=requests.get(url,timeout=15)
+              print(label,res.status_code,flush=True)
+              res.raise_for_status()
+              urls=re.findall(r'https?://[^"\s<>]+?\.mp4(?:\?[^"\s<>]*)?',html.unescape(res.text.replace(r'\/', '/')))
+              urls=list(dict.fromkeys(x for x in urls if 'pixabay.com' in x))
+              for u in urls[:8]:
+                try:
+                  rr=requests.get(u,timeout=25)
+                  rr.raise_for_status()
+                  if len(rr.content)<100000: continue
+                  pathlib.Path('/tmp/'+label+'.mp4').write_bytes(rr.content)
+                  subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i','/tmp/'+label+'.mp4','-t','14','-an','-vf','scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2','-c:v','libx264','-preset','fast','-crf','23','media/'+label+'.mp4'],check=True)
+                  return
+                except Exception as e: print(label,str(e)[:160])
+            except Exception as e:print(label,str(e)[:160])
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:list(ex.map(fetch,pages.items()))
+          PY
+          ls -lh media
+      - uses: actions/upload-artifact@v4
+        with:
+          name: airport-video
+          path: media/
+          retention-days: 1
