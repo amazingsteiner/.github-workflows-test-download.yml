@@ -1,0 +1,29 @@
+name: Atelier Purchase Review
+on:
+  push:
+    branches: [za-domain-hunter-test]
+    paths:
+      - 'za-domain-hunter/purchase_review.py'
+      - 'za-domain-hunter/test_purchase_review.py'
+      - '.github/workflows/atelier-purchase-review.yml'
+      - 'za-domain-hunter/data/marketplace_listings.json'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: za-domain-hunter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest test_purchase_review -v
+      - run: python purchase_review.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atelier-purchase-review
+          path: za-domain-hunter/purchase-review-output/
