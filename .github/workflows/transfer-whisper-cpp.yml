@@ -1,0 +1,27 @@
+name: Transfer Whisper offline bundle
+on:
+  push:
+    paths:
+      - '.github/workflows/transfer-whisper-cpp.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download upstream source and English model
+        run: |
+          set -euo pipefail
+          mkdir bundle
+          curl -fL --retry 3 https://codeload.github.com/ggml-org/whisper.cpp/tar.gz/refs/tags/v1.7.6 -o bundle/whisper.cpp-v1.7.6.tar.gz
+          curl -fL --retry 3 https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin -o bundle/ggml-base.en.bin
+          echo 'a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002  bundle/ggml-base.en.bin' | sha256sum -c -
+          ls -lh bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: whisper-offline-bundle
+          path: bundle/
+          compression-level: 0
+          retention-days: 1
