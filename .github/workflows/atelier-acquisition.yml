@@ -1,0 +1,29 @@
+name: Atelier Acquisition Report
+on:
+  push:
+    branches: [za-domain-hunter-test]
+    paths:
+      - 'za-domain-hunter/acquisition.py'
+      - 'za-domain-hunter/test_acquisition.py'
+      - 'za-domain-hunter/data/marketplace_listings.json'
+      - '.github/workflows/atelier-acquisition.yml'
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: za-domain-hunter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest test_acquisition -v
+      - run: python acquisition.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atelier-acquisition-report
+          path: za-domain-hunter/acquisition-output/
